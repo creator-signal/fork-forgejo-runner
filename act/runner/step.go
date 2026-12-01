@@ -133,6 +133,7 @@ func runStepExecutor(step step, stage stepStage, executor common.Executor) commo
 
 		ifExpression := step.getIfExpression(ctx, stage)
 		rc.CurrentStep = stepModel.ID
+		rc.CurrentStepNumber = stepModel.Number
 
 		stepResult := &model.StepResult{
 			Outcome:    model.StepStatusSuccess,

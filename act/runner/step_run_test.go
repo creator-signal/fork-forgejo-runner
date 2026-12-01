@@ -43,7 +43,8 @@ func TestStepRun(t *testing.T) {
 			JobContainer: cm,
 		},
 		Step: &model.Step{
-			ID:               "1",
+			ID:               "build",
+			Number:           1,
 			Run:              "cmd",
 			WorkingDirectory: "workdir",
 		},
@@ -79,8 +80,31 @@ func TestStepRun(t *testing.T) {
 
 	err := sr.main()(ctx)
 	assert.Nil(t, err)
+	assert.Equal(t, sr.Step.ID, sr.RunContext.CurrentStep)
+	assert.Equal(t, sr.Step.Number, sr.RunContext.CurrentStepNumber)
 
 	cm.AssertExpectations(t)
+}
+
+func TestGetScriptName(t *testing.T) {
+	step := &model.Step{ID: "build", Number: 0}
+	job := &RunContext{CurrentStep: "outer", CurrentStepNumber: 2}
+	composite := &RunContext{
+		Parent:            job,
+		CurrentStep:       "inner",
+		CurrentStepNumber: 3,
+	}
+
+	t.Run("job step", func(t *testing.T) {
+		assert.Equal(t, "workflow/0", getScriptName(job, step))
+	})
+	t.Run("composite step", func(t *testing.T) {
+		assert.Equal(t, "workflow/2-composite-0", getScriptName(composite, step))
+	})
+	t.Run("nested composite step", func(t *testing.T) {
+		nested := &RunContext{Parent: composite}
+		assert.Equal(t, "workflow/2-composite-3-composite-0", getScriptName(nested, step))
+	})
 }
 
 func TestStepRunPrePost(t *testing.T) {
