@@ -93,7 +93,13 @@ func NewInterpreter(env *EvaluationEnvironment, config Config) Interpreter {
 	}
 }
 
+const maxExpressionLength = 1024 * 1024
+
 func (impl *interpreterImpl) Evaluate(input string, defaultStatusCheck DefaultStatusCheck) (any, error) {
+	if len(input) > maxExpressionLength {
+		return nil, fmt.Errorf("expression length %d exceeds the maximum supported expression length %d for expression (truncated): %q", len(input), maxExpressionLength, input[:1024])
+	}
+
 	input = strings.TrimPrefix(input, "${{")
 	if defaultStatusCheck != DefaultStatusCheckNone && input == "" {
 		input = "success()"

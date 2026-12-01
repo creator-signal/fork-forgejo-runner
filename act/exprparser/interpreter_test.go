@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 
 	"code.forgejo.org/forgejo/runner/v12/act/model"
@@ -547,6 +548,24 @@ func TestOperatorsBooleanEvaluation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestEvalSizeLimit(t *testing.T) {
+	expr := strings.Builder{}
+	for range 1024 * 1024 {
+		expr.WriteString("(")
+	}
+	expr.WriteString("100")
+	for range 1024 * 1024 {
+		expr.WriteString(")")
+	}
+	env := &EvaluationEnvironment{
+		Github: &model.GithubContext{
+			Action: "push",
+		},
+	}
+	_, err := NewInterpreter(env, Config{}).Evaluate(expr.String(), DefaultStatusCheckNone)
+	require.ErrorContains(t, err, "expression length 2097155 exceeds the maximum supported expression length 1048576 for expression (truncated): \"(")
 }
 
 func TestContexts(t *testing.T) {
