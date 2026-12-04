@@ -427,6 +427,76 @@ func TestMergeJobOptions(t *testing.T) {
 	}
 }
 
+func TestMergeJobOptionsCPUOverride(t *testing.T) {
+	testutils.RequireTestFeatures(t, testutils.TestFeatureDocker)
+
+	for _, testCase := range []struct {
+		name           string
+		options        string
+		runnerNanoCPUs int64
+		wantNanoCPUs   int64
+		expectedError  string
+	}{
+		{
+			name:         "FractionalCPUs",
+			options:      "--cpus 1.5",
+			wantNanoCPUs: 1_500_000_000,
+		},
+		{
+			name:           "PreserveRunnerCPUs",
+			runnerNanoCPUs: 2_000_000_000,
+			wantNanoCPUs:   2_000_000_000,
+		},
+		{
+			name:           "ZeroCPUsPreservesRunnerLimit",
+			options:        "--cpus 0",
+			runnerNanoCPUs: 2_000_000_000,
+			wantNanoCPUs:   2_000_000_000,
+		},
+		{
+			name:           "CPUsBelowRunnerLimit",
+			options:        "--cpus 1.5",
+			runnerNanoCPUs: 2_000_000_000,
+			wantNanoCPUs:   1_500_000_000,
+		},
+		{
+			name:           "CPUsEqualRunnerLimit",
+			options:        "--cpus 2",
+			runnerNanoCPUs: 2_000_000_000,
+			wantNanoCPUs:   2_000_000_000,
+		},
+		{
+			name:           "CPUsAboveRunnerLimit",
+			options:        "--cpus 2.5",
+			runnerNanoCPUs: 2_000_000_000,
+			expectedError:  "workflow CPU limit 2500000000 nanoCPUs exceeds runner limit 2000000000 nanoCPUs",
+		},
+		{
+			name:           "CPUsAboveFractionalRunnerLimit",
+			options:        "--cpus 1.000000002",
+			runnerNanoCPUs: 1_000_000_001,
+			expectedError:  "workflow CPU limit 1000000002 nanoCPUs exceeds runner limit 1000000001 nanoCPUs",
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			cr := &containerReference{
+				input: &actcontainer.NewContainerInput{
+					JobOptions: testCase.options,
+				},
+			}
+			initialHostConfig := &container.HostConfig{}
+			initialHostConfig.NanoCPUs = testCase.runnerNanoCPUs
+			_, hostConfig, err := cr.mergeJobOptions(t.Context(), &container.Config{}, initialHostConfig)
+			if testCase.expectedError != "" {
+				require.EqualError(t, err, testCase.expectedError)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, testCase.wantNanoCPUs, hostConfig.NanoCPUs)
+		})
+	}
+}
+
 func TestDockerRun_isHealthy(t *testing.T) {
 	cr := containerReference{
 		id: "containerid",

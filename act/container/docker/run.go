@@ -464,6 +464,14 @@ func (cr *containerReference) mergeJobOptions(ctx context.Context, config *conta
 		}
 	}
 
+	if jobConfig.HostConfig.NanoCPUs > 0 {
+		logger.Debugf("--cpus %v", jobConfig.HostConfig.NanoCPUs)
+		if hostConfig.NanoCPUs > 0 && jobConfig.HostConfig.NanoCPUs > hostConfig.NanoCPUs {
+			return nil, nil, fmt.Errorf("workflow CPU limit %d nanoCPUs exceeds runner limit %d nanoCPUs", jobConfig.HostConfig.NanoCPUs, hostConfig.NanoCPUs)
+		}
+		hostConfig.NanoCPUs = jobConfig.HostConfig.NanoCPUs
+	}
+
 	if jobConfig.HostConfig.Memory > 0 {
 		logger.Debugf("--memory %v", jobConfig.HostConfig.Memory)
 		if hostConfig.Memory > 0 && jobConfig.HostConfig.Memory > hostConfig.Memory {
