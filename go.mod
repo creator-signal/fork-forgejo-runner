@@ -14,7 +14,7 @@ require (
 	github.com/creack/pty v1.1.24
 	github.com/distribution/reference v0.6.0
 	github.com/docker/cli v29.8.2+incompatible
-	github.com/docker/go-connections v0.8.1
+	github.com/docker/go-connections v0.8.2
 	github.com/gdgvda/cron v0.7.0
 	github.com/gobwas/glob v0.2.3
 	github.com/google/go-cmp v0.7.0
