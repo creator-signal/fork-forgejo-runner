@@ -239,9 +239,9 @@ func (sr *stepRun) interpretShell(ctx context.Context) (string, error) {
 		} else {
 			shellFallback := `
 if command -v bash >/dev/null; then
-	echo -n bash
+	printf bash
 else
-	echo -n sh
+	printf sh
 fi
 `
 			stdout, _, err := rc.sh(ctx, shellFallback)
